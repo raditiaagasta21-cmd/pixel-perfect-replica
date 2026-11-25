@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Solar app boundaries
+
+Keep lessons and formulas bundled in `src/lib`, persist learning preferences in local storage and saved plans in IndexedDB, and generate offline caching with `vite-plugin-pwa`; this keeps the learning and planning experience independent of a backend.
