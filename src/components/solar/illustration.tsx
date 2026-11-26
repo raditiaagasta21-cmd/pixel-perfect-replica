@@ -16,7 +16,7 @@ const diagrams: Record<string, { title: string; labels: [string, string, string]
 };
 
 export function SolarIllustration({ kind }: { kind: string }) {
-  const diagram = diagrams[kind] ?? diagrams.default;
+  const diagram = diagrams[kind] ?? diagrams["default"];
   if (!diagram) return null;
 
   return (
