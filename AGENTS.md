@@ -31,4 +31,6 @@ use the editor.
 
 ## Solar app boundaries
 
-Keep lessons and formulas bundled in `src/lib`, persist learning preferences in local storage and saved plans in IndexedDB, and generate offline caching with `vite-plugin-pwa`; this keeps the learning and planning experience independent of a backend.
+Keep bundled lessons, formulas, and storage helpers in `src/lib`, user-facing solar screens in `src/components/solar`, learning preferences in local storage, and saved plans in IndexedDB; this keeps the learning and planning experience modular and backend-free.
+
+Generate offline caching with `vite-plugin-pwa` and register its service worker through one preview-guarded wrapper; this keeps published installs usable offline without stale editor caches.
