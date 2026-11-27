@@ -59,6 +59,25 @@ export interface SystemPlanInputs {
   efficiency: number;
   startupSurgeWatts: number;
   costs: SystemCosts;
+  compatibility?: SystemCompatibilitySpecs;
+}
+
+export interface SystemCompatibilitySpecs {
+  arrayVoc?: number;
+  arrayIsc?: number;
+  arrayVmp?: number;
+  controllerMaxPvVoltage?: number;
+  controllerMaxPvCurrent?: number;
+  controllerMaxChargeAmps?: number;
+  controllerType?: "MPPT" | "PWM";
+  inverterDcVoltage?: number;
+}
+
+export interface CompatibilityCheck {
+  key: string;
+  label: string;
+  status: "pass" | "fail" | "not-entered" | "review";
+  detail: string;
 }
 
 export interface SystemPlanResult {
@@ -72,6 +91,7 @@ export interface SystemPlanResult {
   surgeWatts: number;
   controllerAmps: number;
   estimatedBudget: number;
+  compatibilityChecks: CompatibilityCheck[];
 }
 
 function requirePositive(value: number, label: string): void {
@@ -197,6 +217,71 @@ export function calculateSystemCost(costs: SystemCosts): number {
   return amounts.reduce((total, [, value]) => total + value, 0);
 }
 
+export function checkSystemCompatibility(
+  inputs: SystemPlanInputs,
+  result: Pick<SystemPlanResult, "panelWatts" | "controllerAmps">,
+): CompatibilityCheck[] {
+  const specs = inputs.compatibility ?? {};
+  const limitCheck = (
+    key: string,
+    label: string,
+    actual: number | undefined,
+    limit: number | undefined,
+    allowance: number,
+    unit: string,
+  ): CompatibilityCheck => {
+    if (!actual || !limit || actual < 0 || limit < 0) {
+      return { key, label, status: "not-entered", detail: `Enter the array ${unit} and the controller's actual ${unit} limit.` };
+    }
+    const adjusted = actual * allowance;
+    const pass = adjusted <= limit;
+    return {
+      key,
+      label,
+      status: pass ? "pass" : "fail",
+      detail: `${adjusted.toFixed(1)} ${unit} after the planning allowance vs ${limit} ${unit} entered.`,
+    };
+  };
+
+  const checks: CompatibilityCheck[] = [
+    limitCheck("pv-voltage", "PV voltage vs controller", specs.arrayVoc, specs.controllerMaxPvVoltage, 1.25, "V Voc"),
+    limitCheck("pv-current", "PV current vs controller", specs.arrayIsc, specs.controllerMaxPvCurrent, 1.25, "A Isc"),
+    {
+      key: "controller-charge-current",
+      label: "Estimated charge current vs controller",
+      status: specs.controllerMaxChargeAmps && specs.controllerMaxChargeAmps > 0
+        ? result.controllerAmps <= specs.controllerMaxChargeAmps ? "pass" : "fail"
+        : "not-entered",
+      detail: specs.controllerMaxChargeAmps && specs.controllerMaxChargeAmps > 0
+        ? `${result.controllerAmps.toFixed(1)} A estimated vs ${specs.controllerMaxChargeAmps} A entered.`
+        : "Enter the controller's actual maximum charge-current rating.",
+    },
+    {
+      key: "inverter-battery-voltage",
+      label: "Inverter DC input vs planned battery bus",
+      status: specs.inverterDcVoltage && specs.inverterDcVoltage > 0
+        ? specs.inverterDcVoltage === inputs.batteryVoltage ? "pass" : "fail"
+        : "not-entered",
+      detail: specs.inverterDcVoltage && specs.inverterDcVoltage > 0
+        ? `${specs.inverterDcVoltage} V inverter input vs ${inputs.batteryVoltage} V planned bus; confirm operating ranges in both datasheets.`
+        : "Enter the inverter's actual nominal DC input voltage.",
+    },
+  ];
+
+  if (specs.controllerType === "PWM") {
+    checks.push({
+      key: "pwm-operating-voltage",
+      label: "PWM operating-voltage match",
+      status: specs.arrayVmp && specs.arrayVmp > 0 ? "review" : "not-entered",
+      detail: specs.arrayVmp && specs.arrayVmp > 0
+        ? `Array Vmp ${specs.arrayVmp} V entered; confirm hot-weather operating voltage and battery charging requirements in the actual datasheets.`
+        : "Enter array Vmp, then verify operating voltage against the battery charging range and controller datasheet.",
+    });
+  }
+
+  return checks;
+}
+
 export function calculateSystemPlan(inputs: SystemPlanInputs): SystemPlanResult {
   const consumption = calculateConsumption(inputs.appliances);
   const panelWatts = calculateSolarArray(consumption.dailyWh, inputs.peakSunHours, inputs.efficiency);
@@ -208,17 +293,9 @@ export function calculateSystemPlan(inputs: SystemPlanInputs): SystemPlanResult 
     inputs.efficiency,
   );
   const inverter = calculateInverter(consumption.connectedWatts, inputs.startupSurgeWatts, 25);
-  const controller = calculateChargeController({
-    panelWatts,
-    batteryVoltage: inputs.batteryVoltage,
-    panelVoc: 48,
-    panelIsc: (panelWatts / 48) * 1.25,
-    controllerMaxPvVoltage: 100,
-    controllerMaxPvCurrent: Math.max(20, (panelWatts / 48) * 1.6),
-    controllerType: "MPPT",
-  });
+  const controllerAmps = (panelWatts / inputs.batteryVoltage) * 1.25;
 
-  return {
+  const result: SystemPlanResult = {
     dailyWh: consumption.dailyWh,
     dailyKwh: consumption.dailyKwh,
     panelWatts,
@@ -227,7 +304,11 @@ export function calculateSystemPlan(inputs: SystemPlanInputs): SystemPlanResult 
     batteryAh: battery.requiredAh,
     inverterWatts: inverter.continuousWatts,
     surgeWatts: inverter.surgeWatts,
-    controllerAmps: controller.recommendedOutputAmps,
+    controllerAmps,
     estimatedBudget: calculateSystemCost(inputs.costs),
+    compatibilityChecks: [],
   };
+
+  result.compatibilityChecks = checkSystemCompatibility(inputs, result);
+  return result;
 }
