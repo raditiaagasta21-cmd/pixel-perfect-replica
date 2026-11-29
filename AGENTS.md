@@ -33,4 +33,6 @@ use the editor.
 
 Keep bundled lessons, formulas, and storage helpers in `src/lib`, user-facing solar screens in `src/components/solar`, learning preferences in local storage, and saved plans in IndexedDB; this keeps the learning and planning experience modular and backend-free.
 
+Keep primary navigation and local progress state in `SolarApp`, with focused calculator, planner, learning, project, and bookmark screens; this separates the app shell from each user workflow.
+
 Generate offline caching with `vite-plugin-pwa` and register its service worker through one preview-guarded wrapper; this keeps published installs usable offline without stale editor caches.
