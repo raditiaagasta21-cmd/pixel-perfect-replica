@@ -49,6 +49,7 @@ function NumberField({
   value,
   onChange,
   min = 0,
+  max,
   step = 1,
   hint,
 }: {
@@ -57,15 +58,17 @@ function NumberField({
   value: number;
   onChange: (value: number) => void;
   min?: number;
+  max?: number;
   step?: number;
   hint?: string;
 }) {
   return (
-    <Field label={label} htmlFor={id} hint={hint}>
+    <Field label={label} htmlFor={id} {...(hint === undefined ? {} : { hint })}>
       <Input
         id={id}
         type="number"
         min={min}
+        max={max}
         step={step}
         value={value}
         onChange={(event) => onChange(Number(event.currentTarget.value))}
