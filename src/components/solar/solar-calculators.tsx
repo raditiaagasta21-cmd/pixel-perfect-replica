@@ -50,7 +50,7 @@ function NumberField({
   onChange,
   min = 0,
   max,
-  step = 1,
+  step = "any",
   hint,
 }: {
   id: string;
@@ -59,7 +59,7 @@ function NumberField({
   onChange: (value: number) => void;
   min?: number;
   max?: number;
-  step?: number;
+  step?: number | "any";
   hint?: string;
 }) {
   return (
@@ -247,7 +247,7 @@ export function SolarCalculators() {
                     <Field label={`Appliance ${index + 1}`} htmlFor={`appliance-name-${index}`}>
                       <Input id={`appliance-name-${index}`} value={appliance.name} onChange={(event) => updateAppliance(index, "name", event.currentTarget.value)} />
                     </Field>
-                    <NumberField id={`appliance-watts-${index}`} label="Power (W)" value={appliance.watts} onChange={(value) => updateAppliance(index, "watts", value)} min={0.01} step={1} />
+                    <NumberField id={`appliance-watts-${index}`} label="Power (W)" value={appliance.watts} onChange={(value) => updateAppliance(index, "watts", value)} min={0.01} />
                     <NumberField id={`appliance-hours-${index}`} label="Hours per day" value={appliance.hoursPerDay} onChange={(value) => updateAppliance(index, "hoursPerDay", value)} min={0} max={24} step={0.25} />
                     <Button type="button" variant="ghost" size="icon" aria-label={`Remove appliance ${index + 1}`} onClick={() => setAppliances((current) => current.filter((_, itemIndex) => itemIndex !== index))}>
                       <Trash2 aria-hidden="true" />
@@ -266,8 +266,8 @@ export function SolarCalculators() {
               <h2 className="font-semibold text-foreground">Solar panel capacity</h2>
               <div className="grid gap-4 sm:grid-cols-3">
                 <NumberField id="solar-daily-wh" label="Daily energy (Wh)" value={dailyWh} onChange={setDailyWh} min={0.01} />
-                <NumberField id="solar-sun-hours" label="Peak sun hours" value={peakSunHours} onChange={setPeakSunHours} min={0.01} step={0.1} />
-                <NumberField id="solar-efficiency" label="System efficiency (%)" value={efficiency * 100} onChange={(value) => setEfficiency(value / 100)} min={0.01} max={100} step={1} />
+                <NumberField id="solar-sun-hours" label="Peak sun hours" value={peakSunHours} onChange={setPeakSunHours} min={0.1} step={0.1} />
+                <NumberField id="solar-efficiency" label="System efficiency (%)" value={efficiency * 100} onChange={(value) => setEfficiency(value / 100)} min={1} max={100} step={1} />
               </div>
             </div>
           ) : null}
@@ -277,10 +277,10 @@ export function SolarCalculators() {
               <h2 className="font-semibold text-foreground">Battery capacity</h2>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <NumberField id="battery-daily-wh" label="Daily energy (Wh)" value={dailyWh} onChange={setDailyWh} min={0.01} />
-                <NumberField id="battery-backup-days" label="Backup days" value={backupDays} onChange={setBackupDays} min={0.01} step={0.5} />
+                <NumberField id="battery-backup-days" label="Backup days" value={backupDays} onChange={setBackupDays} min={0.5} step={0.5} />
                 <NumberField id="battery-voltage" label="Battery voltage (V)" value={batteryVoltage} onChange={setBatteryVoltage} min={0.01} />
-                <NumberField id="battery-dod" label="Depth of discharge (%)" value={depthOfDischarge * 100} onChange={(value) => setDepthOfDischarge(value / 100)} min={0.01} max={100} />
-                <NumberField id="battery-efficiency" label="System efficiency (%)" value={efficiency * 100} onChange={(value) => setEfficiency(value / 100)} min={0.01} max={100} />
+                <NumberField id="battery-dod" label="Depth of discharge (%)" value={depthOfDischarge * 100} onChange={(value) => setDepthOfDischarge(value / 100)} min={1} max={100} step={1} />
+                <NumberField id="battery-efficiency" label="System efficiency (%)" value={efficiency * 100} onChange={(value) => setEfficiency(value / 100)} min={1} max={100} step={1} />
               </div>
             </div>
           ) : null}
@@ -303,9 +303,9 @@ export function SolarCalculators() {
                 <NumberField id="controller-panel-watts" label="Array power (W)" value={panelWatts} onChange={setPanelWatts} min={0.01} />
                 <NumberField id="controller-battery-voltage" label="Battery voltage (V)" value={batteryVoltage} onChange={setBatteryVoltage} min={0.01} />
                 <NumberField id="controller-panel-voc" label="Array Voc (V)" value={panelVoc} onChange={setPanelVoc} min={0.01} />
-                <NumberField id="controller-panel-isc" label="Array Isc (A)" value={panelIsc} onChange={setPanelIsc} min={0.01} step={0.1} />
+                <NumberField id="controller-panel-isc" label="Array Isc (A)" value={panelIsc} onChange={setPanelIsc} min={0.1} step={0.1} />
                 <NumberField id="controller-max-voc" label="Controller maximum PV voltage (V)" value={controllerMaxVoltage} onChange={setControllerMaxVoltage} min={0.01} />
-                <NumberField id="controller-max-isc" label="Controller maximum PV current (A)" value={controllerMaxCurrent} onChange={setControllerMaxCurrent} min={0.01} step={0.1} />
+                <NumberField id="controller-max-isc" label="Controller maximum PV current (A)" value={controllerMaxCurrent} onChange={setControllerMaxCurrent} min={0.1} step={0.1} />
               </div>
               <Field label="Controller type" htmlFor="controller-type" hint="PWM operating voltage must also match the battery charging range.">
                 <select id="controller-type" value={controllerType} onChange={(event) => setControllerType(event.currentTarget.value === "PWM" ? "PWM" : "MPPT")} className="flex h-10 w-full border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -321,13 +321,13 @@ export function SolarCalculators() {
               <h2 className="font-semibold text-foreground">Solar system cost</h2>
               <p className="text-sm text-muted-foreground">Enter every amount in the same currency. Leave unknown items at zero until you have a quote.</p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <NumberField id="cost-panels" label="Solar panels" value={costs.panels} onChange={(value) => updateCost("panels", value)} min={0} step={10} />
-                <NumberField id="cost-batteries" label="Batteries" value={costs.batteries} onChange={(value) => updateCost("batteries", value)} min={0} step={10} />
-                <NumberField id="cost-inverter" label="Inverter" value={costs.inverter} onChange={(value) => updateCost("inverter", value)} min={0} step={10} />
-                <NumberField id="cost-controller" label="Charge controller" value={costs.controller} onChange={(value) => updateCost("controller", value)} min={0} step={10} />
-                <NumberField id="cost-protection" label="Cables and protection" value={costs.cablesAndProtection} onChange={(value) => updateCost("cablesAndProtection", value)} min={0} step={10} />
-                <NumberField id="cost-mounting" label="Mounting equipment" value={costs.mounting} onChange={(value) => updateCost("mounting", value)} min={0} step={10} />
-                <NumberField id="cost-installation" label="Installation" value={costs.installation} onChange={(value) => updateCost("installation", value)} min={0} step={10} />
+                <NumberField id="cost-panels" label="Solar panels" value={costs.panels} onChange={(value) => updateCost("panels", value)} min={0} />
+                <NumberField id="cost-batteries" label="Batteries" value={costs.batteries} onChange={(value) => updateCost("batteries", value)} min={0} />
+                <NumberField id="cost-inverter" label="Inverter" value={costs.inverter} onChange={(value) => updateCost("inverter", value)} min={0} />
+                <NumberField id="cost-controller" label="Charge controller" value={costs.controller} onChange={(value) => updateCost("controller", value)} min={0} />
+                <NumberField id="cost-protection" label="Cables and protection" value={costs.cablesAndProtection} onChange={(value) => updateCost("cablesAndProtection", value)} min={0} />
+                <NumberField id="cost-mounting" label="Mounting equipment" value={costs.mounting} onChange={(value) => updateCost("mounting", value)} min={0} />
+                <NumberField id="cost-installation" label="Installation" value={costs.installation} onChange={(value) => updateCost("installation", value)} min={0} />
               </div>
             </div>
           ) : null}

@@ -59,7 +59,7 @@ function NumberField({
   onChange,
   min = 0,
   max,
-  step = 1,
+  step = "any",
 }: {
   id: string;
   label: string;
@@ -67,7 +67,7 @@ function NumberField({
   onChange: (value: number) => void;
   min?: number;
   max?: number;
-  step?: number;
+  step?: number | "any";
 }) {
   return (
     <Field label={label} htmlFor={id}>
@@ -257,10 +257,10 @@ export function SolarPlanner() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <NumberField id="plan-backup-days" label="Battery backup days" value={inputs.backupDays} onChange={(value) => updateInputs((current) => ({ ...current, backupDays: value }))} min={0.01} step={0.5} />
+          <NumberField id="plan-backup-days" label="Battery backup days" value={inputs.backupDays} onChange={(value) => updateInputs((current) => ({ ...current, backupDays: value }))} min={0.5} step={0.5} />
           <NumberField id="plan-battery-voltage" label="Battery voltage (V)" value={inputs.batteryVoltage} onChange={(value) => updateInputs((current) => ({ ...current, batteryVoltage: value }))} min={0.01} />
-          <NumberField id="plan-sun-hours" label="Peak sun hours" value={inputs.peakSunHours} onChange={(value) => updateInputs((current) => ({ ...current, peakSunHours: value }))} min={0.01} step={0.1} />
-          <NumberField id="plan-efficiency" label="System efficiency (%)" value={inputs.efficiency * 100} onChange={(value) => updateInputs((current) => ({ ...current, efficiency: value / 100 }))} min={0.01} max={100} />
+          <NumberField id="plan-sun-hours" label="Peak sun hours" value={inputs.peakSunHours} onChange={(value) => updateInputs((current) => ({ ...current, peakSunHours: value }))} min={0.1} step={0.1} />
+          <NumberField id="plan-efficiency" label="System efficiency (%)" value={inputs.efficiency * 100} onChange={(value) => updateInputs((current) => ({ ...current, efficiency: value / 100 }))} min={1} max={100} step={1} />
           <NumberField id="plan-starting-surge" label="Starting surge allowance (W)" value={inputs.startupSurgeWatts} onChange={(value) => updateInputs((current) => ({ ...current, startupSurgeWatts: value }))} min={0} />
         </div>
 

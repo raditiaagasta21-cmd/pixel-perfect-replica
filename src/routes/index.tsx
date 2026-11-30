@@ -10,6 +10,7 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "Understand. Calculate. Build. Learn solar energy, check system estimates, and save plans on your device." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "theme-color", content: "#173D35" },
     ],
     links: [
       { rel: "manifest", href: "/manifest.webmanifest" },
