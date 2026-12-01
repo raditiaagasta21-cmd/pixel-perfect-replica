@@ -36,3 +36,5 @@ Keep bundled lessons, formulas, and storage helpers in `src/lib`, user-facing so
 Keep primary navigation and local progress state in `SolarApp`, with focused calculator, planner, learning, project, and bookmark screens; this separates the app shell from each user workflow.
 
 Generate offline caching with `vite-plugin-pwa` and register its service worker through one preview-guarded wrapper; this keeps published installs usable offline without stale editor caches.
+
+Keep Capacitor pointed at the prerendered `dist/client` bundle with no remote server URL; this keeps Android builds self-contained and leaves the browser app independent of native APIs.
